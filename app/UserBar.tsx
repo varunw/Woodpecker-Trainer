@@ -9,8 +9,8 @@ export default async function UserBar() {
 
   return (
     <header className="flex items-center justify-end gap-4 border-b border-zinc-200 px-6 py-3 text-sm dark:border-zinc-800">
-      <Link href="/train" className="hover:underline">
-        Train
+      <Link href="/profile" className="hover:underline">
+        Books
       </Link>
       {user.role === "admin" && (
         <Link href="/admin" className="hover:underline">

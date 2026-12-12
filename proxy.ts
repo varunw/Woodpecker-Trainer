@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { publicSupabaseEnv } from "@/lib/supabase/env";
 
-const PROTECTED = ["/train", "/admin"];
+const PROTECTED = ["/profile", "/train", "/admin"];
 
 // Runs before each page request. It keeps the login cookie fresh (Supabase
 // needs this, since Server Components can't write cookies) and sends

@@ -146,20 +146,9 @@ export default function TrainingBoard({ positionId, fen, nextHref }: Props) {
           {STATUS_TEXT[status]}
           {status === "solved" && !nextHref && " Last position in this book."}
         </p>
-        {nextHref ? (
-          <Link href={nextHref} className={NEXT_BUTTON}>
-            Next
-          </Link>
-        ) : (
-          <button
-            type="button"
-            disabled
-            title="Last position in this book"
-            className={`${NEXT_BUTTON} cursor-not-allowed opacity-40`}
-          >
-            Next
-          </button>
-        )}
+        <Link href={nextHref ?? "/profile"} className={NEXT_BUTTON}>
+          {nextHref ? "Next" : "Back to books"}
+        </Link>
       </div>
     </div>
   );

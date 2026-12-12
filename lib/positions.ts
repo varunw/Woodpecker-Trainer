@@ -65,29 +65,42 @@ export async function getSolution(
   return data;
 }
 
-// Temporary entry point until the profile page lists books.
-export async function getFirstPosition(): Promise<{
-  bookId: string;
-  sortOrder: number;
-} | null> {
-  const db = supabaseAdmin();
+export type BookSummary = {
+  id: string;
+  title: string;
+  description: string;
+  positionCount: number;
+};
 
-  const { data: book, error } = await db
+// All books, oldest first, with how many positions each has.
+export async function getBooks(): Promise<BookSummary[]> {
+  const { data, error } = await supabaseAdmin()
     .from("books")
-    .select("id")
-    .order("created_at")
-    .limit(1)
-    .maybeSingle();
+    .select("id, title, description, positions(count)")
+    .order("created_at");
   if (error) throw error;
-  if (!book) return null;
 
-  const { data: first, error: firstError } = await db
+  return data.map((book) => ({
+    id: book.id,
+    title: book.title,
+    description: book.description,
+    positionCount: book.positions[0]?.count ?? 0,
+  }));
+}
+
+// The first position number in a book, or null if it has none.
+export async function getFirstSortOrder(
+  bookId: string,
+): Promise<number | null> {
+  if (!isUuid(bookId)) return null;
+
+  const { data, error } = await supabaseAdmin()
     .from("positions")
     .select("sort_order")
-    .eq("book_id", book.id)
+    .eq("book_id", bookId)
     .order("sort_order")
     .limit(1)
     .maybeSingle();
-  if (firstError) throw firstError;
-  return first && { bookId: book.id, sortOrder: first.sort_order };
+  if (error) throw error;
+  return data?.sort_order ?? null;
 }
