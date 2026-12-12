@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { requireUser } from "@/lib/auth";
 import { getPositionForStudent } from "@/lib/positions";
 import TrainingBoard from "../../TrainingBoard";
 
@@ -21,6 +22,7 @@ async function Position({
   params: PageProps<"/train/[bookId]/[n]">["params"];
 }) {
   const { bookId, n } = await params;
+  await requireUser(`/train/${bookId}/${n}`);
   const position = await getPositionForStudent(bookId, Number(n));
   if (!position) notFound();
 

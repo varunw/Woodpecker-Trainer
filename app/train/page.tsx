@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { connection } from "next/server";
+import { requireUser } from "@/lib/auth";
 import { getFirstPosition } from "@/lib/positions";
 
 // Temporary: jump to the first book's first position.
@@ -16,7 +16,7 @@ export default function TrainPage() {
 }
 
 async function GoToFirstPosition() {
-  await connection(); // read the database per request, not at build time
+  await requireUser("/train");
   const first = await getFirstPosition();
   if (!first) {
     return <p className="text-zinc-600">No books yet.</p>;

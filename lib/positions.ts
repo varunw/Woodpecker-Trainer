@@ -1,5 +1,5 @@
 import "server-only";
-import { supabaseServer } from "./supabase/server";
+import { supabaseAdmin } from "./supabase/admin";
 
 // What a student may see. Never includes the solution.
 export type StudentPosition = {
@@ -22,7 +22,7 @@ export async function getPositionForStudent(
   if (!isUuid(bookId) || !Number.isInteger(sortOrder) || sortOrder < 1) {
     return null;
   }
-  const db = supabaseServer();
+  const db = supabaseAdmin();
 
   const { data: position, error } = await db
     .from("positions")
@@ -56,7 +56,7 @@ export async function getSolution(
 ): Promise<{ fen: string; solution: string[] } | null> {
   if (!isUuid(positionId)) return null;
 
-  const { data, error } = await supabaseServer()
+  const { data, error } = await supabaseAdmin()
     .from("positions")
     .select("fen, solution")
     .eq("id", positionId)
@@ -70,7 +70,7 @@ export async function getFirstPosition(): Promise<{
   bookId: string;
   sortOrder: number;
 } | null> {
-  const db = supabaseServer();
+  const db = supabaseAdmin();
 
   const { data: book, error } = await db
     .from("books")

@@ -24,7 +24,16 @@ Solutions are entered by playing the moves on a board. Students never see them.
 ## Data model
 
 books(id, title, description), positions(id, book_id, sort_order, fen, solution: UCI moves text[]),
-profiles(id, role: admin | student), attempts(user_id, position_id, solved, date)
+profiles(id, email, role: admin | student), attempts(user_id, position_id, solved, date)
+
+SQL lives in supabase/migrations (run in order in the Supabase SQL editor) and supabase/seed.sql.
+
+## Accounts
+
+Email + password, invite-only: public sign-up is off in Supabase. The admin creates
+accounts in the Supabase dashboard; a trigger gives each one a `student` profile.
+Roles change only via SQL (or later the admin pages), never from the browser.
+Pages use requireUser / requireAdmin (lib/auth.ts); server actions check getCurrentUser.
 
 ## Rules
 

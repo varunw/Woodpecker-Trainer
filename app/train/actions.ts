@@ -1,6 +1,7 @@
 "use server";
 
 import { Chess } from "chess.js";
+import { getCurrentUser } from "@/lib/auth";
 import { getSolution } from "@/lib/positions";
 
 export type CheckMoveResult =
@@ -19,6 +20,9 @@ export async function checkMove(
     return { correct: false };
   }
   if (moves.length === 0) return { correct: false };
+
+  // Server actions are public endpoints: check the login here too.
+  if (!(await getCurrentUser())) return { correct: false };
 
   const position = await getSolution(positionId);
   if (!position) return { correct: false };

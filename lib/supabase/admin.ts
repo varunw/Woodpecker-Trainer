@@ -1,12 +1,13 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-// Server-only client using the secret key. It bypasses Row Level Security,
-// so it must never be imported by client code (server-only enforces that).
+// Server-only client using the secret key ("admin" access). It bypasses Row
+// Level Security, so use it only for data the user is allowed to reach
+// through the app, and never import it from client code.
 
 let client: SupabaseClient | undefined;
 
-export function supabaseServer(): SupabaseClient {
+export function supabaseAdmin(): SupabaseClient {
   if (client) return client;
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
