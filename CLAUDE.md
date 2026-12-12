@@ -37,7 +37,8 @@ Pages use requireUser / requireAdmin (lib/auth.ts); server actions check getCurr
 
 ## Rules
 
-- Validate moves on the server only. Never send solutions to the browser.
+- Validate moves on the server only. Never send solutions to the browser,
+  except on admin pages behind requireAdmin (the position editor needs them).
 - Secrets live in .env.local, never committed.
 - Build small slices. Keep code simple and readable.
 - Commit-ready code only: it must run without errors.

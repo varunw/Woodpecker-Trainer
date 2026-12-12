@@ -41,6 +41,13 @@ export async function requireUser(next: string): Promise<CurrentUser> {
   return user;
 }
 
+// Use in admin server actions: they're public endpoints, so check again.
+export async function assertAdmin(): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user || user.role !== "admin") throw new Error("Not allowed");
+  return user;
+}
+
 // Use in admin pages: students get a not-found page.
 export async function requireAdmin(next: string): Promise<CurrentUser> {
   const user = await requireUser(next);
