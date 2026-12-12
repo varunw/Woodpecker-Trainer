@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { supabaseSession } from "./supabase/session";
 
 export type Role = "admin" | "student";
@@ -10,6 +11,11 @@ export type CurrentUser = { id: string; email: string; role: Role };
 // The verified logged-in user with their role, or null.
 // cache() makes this run at most once per request.
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  // Wait for a real request. With partial prefetching, Next can prerender
+  // with cookies available, but Supabase's token check reads the current
+  // time, which isn't allowed during a prerender.
+  await connection();
+
   const db = await supabaseSession();
 
   // getClaims() verifies the login token; never trust getSession() alone.

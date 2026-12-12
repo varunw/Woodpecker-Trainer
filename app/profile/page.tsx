@@ -2,6 +2,21 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getBooks } from "@/lib/positions";
+import { getBookProgress, type BookProgress } from "@/lib/attempts";
+
+// "4 positions · 2 clean · 1 with mistakes"
+function progressText(count: number, progress?: BookProgress): string {
+  const parts = [`${count} position${count === 1 ? "" : "s"}`];
+  if (progress) {
+    parts.push(`${progress.clean} clean`);
+    parts.push(`${progress.withMistakes} with mistakes`);
+  }
+  return parts.join(" · ");
+}
+
+function formatDate(date: Date): string {
+  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
 
 export default function ProfilePage() {
   return (
@@ -15,18 +30,25 @@ export default function ProfilePage() {
 
 async function Profile() {
   const user = await requireUser("/profile");
-  const books = await getBooks();
+  const [books, progress] = await Promise.all([
+    getBooks(),
+    getBookProgress(user.id),
+  ]);
+  const rows = books.map((book) => ({
+    ...book,
+    progress: progress.get(book.id),
+  }));
 
   return (
     <>
       <h1 className="text-2xl font-semibold">Your books</h1>
       <p className="mt-1 text-sm text-zinc-500">Signed in as {user.email}</p>
 
-      {books.length === 0 ? (
+      {rows.length === 0 ? (
         <p className="mt-8 text-zinc-600 dark:text-zinc-400">No books yet.</p>
       ) : (
         <ul className="mt-6 flex flex-col gap-4">
-          {books.map((book) => (
+          {rows.map((book) => (
             <li
               key={book.id}
               className="flex items-center justify-between gap-4 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
@@ -41,8 +63,13 @@ async function Profile() {
                 <p className="mt-2 text-sm text-zinc-500">
                   {book.positionCount === 0
                     ? "No positions yet"
-                    : `${book.positionCount} position${book.positionCount === 1 ? "" : "s"}`}
+                    : progressText(book.positionCount, book.progress)}
                 </p>
+                {book.progress && (
+                  <p className="mt-1 text-xs text-zinc-400">
+                    Last trained {formatDate(book.progress.lastTrained)}
+                  </p>
+                )}
               </div>
               {book.positionCount > 0 && (
                 <Link

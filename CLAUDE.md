@@ -24,7 +24,7 @@ Solutions are entered by playing the moves on a board. Students never see them.
 ## Data model
 
 books(id, title, description), positions(id, book_id, sort_order, fen, solution: UCI moves text[]),
-profiles(id, email, role: admin | student), attempts(user_id, position_id, solved, date)
+profiles(id, email, role: admin | student), attempts(id, user_id, position_id, started_at, finished_at, solved, mistakes)
 
 SQL lives in supabase/migrations (run in order in the Supabase SQL editor) and supabase/seed.sql.
 

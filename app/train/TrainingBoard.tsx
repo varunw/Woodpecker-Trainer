@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Chess } from "chess.js";
 import { Chessboard, type PieceDropHandlerArgs } from "react-chessboard";
-import { checkMove } from "./actions";
+import { checkMove, type CheckMoveResult } from "./actions";
 
-type Status = "playing" | "checking" | "wrong" | "solved";
+type Status = "playing" | "checking" | "wrong" | "error" | "solved";
 
 const WRONG_FLASH_MS = 700;
 const REPLY_DELAY_MS = 400;
@@ -15,8 +15,14 @@ const STATUS_TEXT: Record<Status, string> = {
   playing: "Your move",
   checking: "Checking…",
   wrong: "Not the move. Try again.",
+  error: "Couldn't check that move. Try again.",
   solved: "Solved!",
 };
+
+function solvedText(mistakes: number): string {
+  if (mistakes === 0) return "Solved!";
+  return `Solved with ${mistakes} mistake${mistakes === 1 ? "" : "s"}.`;
+}
 
 const NEXT_BUTTON =
   "rounded-md bg-zinc-900 px-5 py-2 font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300";
@@ -26,11 +32,13 @@ type Props = { positionId: string; fen: string; nextHref: string | null };
 export default function TrainingBoard({ positionId, fen, nextHref }: Props) {
   const gameRef = useRef(new Chess(fen));
   const movesRef = useRef<string[]>([]);
+  const attemptIdRef = useRef<string | null>(null); // set by the server on the first move
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   const [position, setPosition] = useState(fen);
   const [status, setStatus] = useState<Status>("playing");
   const [wrongSquare, setWrongSquare] = useState<string | null>(null);
+  const [mistakes, setMistakes] = useState(0);
 
   // Face the board toward the side to move at the start.
   const boardOrientation = fen.split(" ")[1] === "b" ? "black" : "white";
@@ -56,16 +64,26 @@ export default function TrainingBoard({ positionId, fen, nextHref }: Props) {
 
   async function submit(targetSquare: string) {
     setStatus("checking");
-    let result;
+    let result: CheckMoveResult;
     try {
-      result = await checkMove(positionId, movesRef.current);
+      result = await checkMove(
+        positionId,
+        movesRef.current,
+        attemptIdRef.current,
+      );
     } catch {
-      result = { correct: false } as const;
+      result = { result: "error" };
     }
 
-    if (!result.correct) {
-      setStatus("wrong");
-      setWrongSquare(targetSquare);
+    if (result.result !== "error") {
+      attemptIdRef.current = result.attemptId;
+      setMistakes(result.mistakes);
+    }
+
+    if (result.result !== "correct") {
+      // Wrong move: red cross, then take it back. Error: just take it back.
+      setStatus(result.result);
+      if (result.result === "wrong") setWrongSquare(targetSquare);
       later(() => {
         gameRef.current.undo();
         movesRef.current.pop();
@@ -136,14 +154,14 @@ export default function TrainingBoard({ positionId, fen, nextHref }: Props) {
       <div className="mt-4 flex items-center justify-between">
         <p
           className={
-            status === "wrong"
+            status === "wrong" || status === "error"
               ? "text-red-600"
               : status === "solved"
                 ? "font-semibold text-green-600"
                 : "text-zinc-600 dark:text-zinc-400"
           }
         >
-          {STATUS_TEXT[status]}
+          {status === "solved" ? solvedText(mistakes) : STATUS_TEXT[status]}
           {status === "solved" && !nextHref && " Last position in this book."}
         </p>
         <Link href={nextHref ?? "/profile"} className={NEXT_BUTTON}>
