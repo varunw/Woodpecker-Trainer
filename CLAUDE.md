@@ -36,6 +36,13 @@ student logins on /admin/students (Supabase admin API); a trigger gives each one
 Roles change only via SQL (or later the admin pages), never from the browser.
 Pages use requireUser / requireAdmin (lib/auth.ts); server actions check getCurrentUser.
 
+## Deploy
+
+Vercel deploys main automatically on every push. Environment variables (the same names
+as .env.example) are set in the Vercel dashboard; SUPABASE_SECRET_KEY is marked Sensitive.
+Vercel function region: Seoul (icn1), next to the Supabase project (ap-northeast-2).
+Supabase Auth Site URL points at the Vercel address. Local dev uses the same database.
+
 ## Rules
 
 - Validate moves on the server only. Never send solutions to the browser,
