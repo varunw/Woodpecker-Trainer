@@ -23,7 +23,7 @@ Solutions are entered by playing the moves on a board. Students never see them.
 
 ## Data model
 
-books(id, title, description), positions(id, book_id, order, fen, solution moves),
+books(id, title, description), positions(id, book_id, sort_order, fen, solution: UCI moves text[]),
 profiles(id, role: admin | student), attempts(user_id, position_id, solved, date)
 
 ## Rules

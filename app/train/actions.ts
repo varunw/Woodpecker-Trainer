@@ -1,7 +1,7 @@
 "use server";
 
 import { Chess } from "chess.js";
-import { getPuzzle } from "@/lib/puzzles";
+import { getSolution } from "@/lib/positions";
 
 export type CheckMoveResult =
   | { correct: false }
@@ -9,23 +9,26 @@ export type CheckMoveResult =
 
 const UCI = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
 
-// `moves` = every move the student has played so far in this attempt
-// (including opponent replies), with the newest move last.
+// `moves` = every move played so far in this attempt (including opponent
+// replies), with the newest move last.
 export async function checkMove(
-  puzzleId: string,
+  positionId: string,
   moves: string[],
 ): Promise<CheckMoveResult> {
-  const puzzle = getPuzzle(puzzleId);
-  if (!puzzle || !Array.isArray(moves) || moves.length === 0) {
+  if (typeof positionId !== "string" || !Array.isArray(moves)) {
     return { correct: false };
   }
+  if (moves.length === 0) return { correct: false };
 
-  const { solution } = puzzle;
+  const position = await getSolution(positionId);
+  if (!position) return { correct: false };
+
+  const { fen, solution } = position;
   const index = moves.length - 1;
   if (index >= solution.length) return { correct: false };
 
   // Earlier moves must follow the solution; the new move must be legal.
-  const game = new Chess(puzzle.fen);
+  const game = new Chess(fen);
   for (let i = 0; i < moves.length; i++) {
     const move = moves[i];
     if (typeof move !== "string" || !UCI.test(move)) return { correct: false };

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Chess } from "chess.js";
 import { Chessboard, type PieceDropHandlerArgs } from "react-chessboard";
 import { checkMove } from "./actions";
@@ -17,9 +18,12 @@ const STATUS_TEXT: Record<Status, string> = {
   solved: "Solved!",
 };
 
-type Props = { puzzleId: string; fen: string };
+const NEXT_BUTTON =
+  "rounded-md bg-zinc-900 px-5 py-2 font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300";
 
-export default function TrainingBoard({ puzzleId, fen }: Props) {
+type Props = { positionId: string; fen: string; nextHref: string | null };
+
+export default function TrainingBoard({ positionId, fen, nextHref }: Props) {
   const gameRef = useRef(new Chess(fen));
   const movesRef = useRef<string[]>([]);
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -54,7 +58,7 @@ export default function TrainingBoard({ puzzleId, fen }: Props) {
     setStatus("checking");
     let result;
     try {
-      result = await checkMove(puzzleId, movesRef.current);
+      result = await checkMove(positionId, movesRef.current);
     } catch {
       result = { correct: false } as const;
     }
@@ -140,14 +144,22 @@ export default function TrainingBoard({ puzzleId, fen }: Props) {
           }
         >
           {STATUS_TEXT[status]}
+          {status === "solved" && !nextHref && " Last position in this book."}
         </p>
-        <button
-          type="button"
-          onClick={() => {}}
-          className="rounded-md bg-zinc-900 px-5 py-2 font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
-        >
-          Next
-        </button>
+        {nextHref ? (
+          <Link href={nextHref} className={NEXT_BUTTON}>
+            Next
+          </Link>
+        ) : (
+          <button
+            type="button"
+            disabled
+            title="Last position in this book"
+            className={`${NEXT_BUTTON} cursor-not-allowed opacity-40`}
+          >
+            Next
+          </button>
+        )}
       </div>
     </div>
   );
