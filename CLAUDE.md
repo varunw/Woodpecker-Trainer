@@ -31,7 +31,8 @@ SQL lives in supabase/migrations (run in order in the Supabase SQL editor) and s
 ## Accounts
 
 Email + password, invite-only: public sign-up is off in Supabase. The admin creates
-accounts in the Supabase dashboard; a trigger gives each one a `student` profile.
+student logins on /admin/students (Supabase admin API); a trigger gives each one a
+`student` profile. That page can also set a new password or delete a student, never an admin.
 Roles change only via SQL (or later the admin pages), never from the browser.
 Pages use requireUser / requireAdmin (lib/auth.ts); server actions check getCurrentUser.
 

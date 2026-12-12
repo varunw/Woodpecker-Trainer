@@ -13,9 +13,14 @@ export default async function UserBar() {
         Books
       </Link>
       {user.role === "admin" && (
-        <Link href="/admin" className="hover:underline">
-          Admin
-        </Link>
+        <>
+          <Link href="/admin" className="hover:underline">
+            Admin
+          </Link>
+          <Link href="/admin/students" className="hover:underline">
+            Students
+          </Link>
+        </>
       )}
       <span className="text-zinc-500">{user.email}</span>
       <form action={signOut}>
