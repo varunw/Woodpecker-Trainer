@@ -6,6 +6,7 @@ import { Chess } from "chess.js";
 import { Chessboard, type PieceDropHandlerArgs } from "react-chessboard";
 import { boardTheme } from "@/lib/board";
 import { PRIMARY } from "../ui";
+import { useTapToMove } from "../useTapToMove";
 import { beginAttempt, checkMove, type CheckMoveResult } from "./actions";
 
 type Status = "starting" | "playing" | "checking" | "wrong" | "error" | "solved";
@@ -141,23 +142,32 @@ export default function TrainingBoard({ positionId, fen, nextHref, cycleNumber }
     );
   }
 
-  function onPieceDrop({ sourceSquare, targetSquare }: PieceDropHandlerArgs) {
-    if (status !== "playing" || !targetSquare) return false;
+  // A move by drag or by tap. Returns false if it isn't legal.
+  function tryMove(from: string, to: string): boolean {
+    if (status !== "playing") return false;
 
     // Find the legal move; auto-promote to a queen.
     const move = gameRef.current
       .moves({ verbose: true })
       .find(
         (m) =>
-          m.from === sourceSquare &&
-          m.to === targetSquare &&
-          (!m.promotion || m.promotion === "q"),
+          m.from === from && m.to === to && (!m.promotion || m.promotion === "q"),
       );
     if (!move) return false;
 
     playUci(move.lan);
-    submit(targetSquare);
+    submit(to);
     return true;
+  }
+
+  const tap = useTapToMove({
+    fen: position,
+    enabled: status === "playing",
+    onMove: tryMove,
+  });
+
+  function onPieceDrop({ sourceSquare, targetSquare }: PieceDropHandlerArgs) {
+    return targetSquare ? tryMove(sourceSquare, targetSquare) : false;
   }
 
   return (
@@ -169,7 +179,12 @@ export default function TrainingBoard({ positionId, fen, nextHref, cycleNumber }
             position,
             boardOrientation,
             onPieceDrop,
+            onPieceDrag: tap.clearSelection,
+            onSquareClick: tap.onSquareClick,
+            squareStyles: tap.squareStyles,
             allowDragging: status === "playing",
+            // A tap that wobbles a few pixels is still a tap, not a drag.
+            dragActivationDistance: 6,
           }}
         />
         {wrongSquare && (

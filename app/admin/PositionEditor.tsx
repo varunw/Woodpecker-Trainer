@@ -6,6 +6,7 @@ import { Chess } from "chess.js";
 import { Chessboard, type PieceDropHandlerArgs } from "react-chessboard";
 import { boardTheme } from "@/lib/board";
 import { checkSolution } from "@/lib/solution";
+import { useTapToMove } from "../useTapToMove";
 import { savePosition } from "./actions";
 import { INPUT, PRIMARY, SECONDARY } from "./styles";
 
@@ -59,21 +60,26 @@ export default function PositionEditor({
     setError(null);
   }
 
-  function onPieceDrop({ sourceSquare, targetSquare }: PieceDropHandlerArgs) {
-    if (!fen || !targetSquare || saving) return false;
+  // A move by drag or by tap, for either side. Returns false if it isn't legal.
+  function tryMove(from: string, to: string): boolean {
+    if (!fen || saving) return false;
     const game = new Chess(boardFen);
     const move = game
       .moves({ verbose: true })
       .find(
         (m) =>
-          m.from === sourceSquare &&
-          m.to === targetSquare &&
-          (!m.promotion || m.promotion === "q"),
+          m.from === from && m.to === to && (!m.promotion || m.promotion === "q"),
       );
     if (!move) return false;
     setMoves([...moves, move.lan]);
     setError(null);
     return true;
+  }
+
+  const tap = useTapToMove({ fen: boardFen, enabled: !!fen && !saving, onMove: tryMove });
+
+  function onPieceDrop({ sourceSquare, targetSquare }: PieceDropHandlerArgs) {
+    return targetSquare ? tryMove(sourceSquare, targetSquare) : false;
   }
 
   function save() {
@@ -109,7 +115,11 @@ export default function PositionEditor({
                 position: boardFen,
                 boardOrientation: orientation,
                 onPieceDrop,
+                onPieceDrag: tap.clearSelection,
+                onSquareClick: tap.onSquareClick,
+                squareStyles: tap.squareStyles,
                 allowDragging: !saving,
+                dragActivationDistance: 6,
               }}
             />
           </div>
