@@ -1,5 +1,6 @@
 import "server-only";
 import { supabaseAdmin } from "./supabase/admin";
+import { allRows } from "./supabase/all-rows";
 import { isUuid } from "./positions";
 
 // Data functions for the admin pages. Callers must check the admin role
@@ -58,12 +59,16 @@ export async function deleteBook(bookId: string): Promise<void> {
 
 export async function getPositions(bookId: string): Promise<AdminPosition[]> {
   if (!isUuid(bookId)) return [];
-  const { data, error } = await supabaseAdmin()
-    .from("positions")
-    .select("id, sort_order, fen, solution")
-    .eq("book_id", bookId)
-    .order("sort_order");
-  if (error) throw error;
+  // Books can have over 1000 positions, so fetch every page.
+  const data = await allRows<{ id: string; sort_order: number; fen: string; solution: string[] }>(
+    (from, to) =>
+      supabaseAdmin()
+        .from("positions")
+        .select("id, sort_order, fen, solution")
+        .eq("book_id", bookId)
+        .order("sort_order")
+        .range(from, to),
+  );
   return data.map((p) => ({
     id: p.id,
     sortOrder: p.sort_order,

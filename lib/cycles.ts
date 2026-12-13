@@ -1,5 +1,6 @@
 import "server-only";
 import { supabaseAdmin } from "./supabase/admin";
+import { allRows } from "./supabase/all-rows";
 import { isUuid } from "./positions";
 
 // Woodpecker cycles: one pass through a whole book. A student has at most one
@@ -18,6 +19,7 @@ export type CycleSummary = Cycle & {
   solved: number; // positions with a finished attempt in this cycle
   clean: number; // ...whose first finished attempt had no mistakes
   solvingMs: number; // time from each position appearing until solved, summed
+  lastTrained: Date | null; // latest finished attempt in this cycle
 };
 
 type CycleRow = {
@@ -88,15 +90,29 @@ export async function startCycle(userId: string, bookId: string): Promise<Cycle 
 // Positions of the cycle's book, in order, and which are solved in the cycle.
 async function cycleProgress(cycle: Cycle) {
   const db = supabaseAdmin();
+  // Books can have over 1000 positions, so fetch every page.
   const [positions, attempts] = await Promise.all([
-    db.from("positions").select("id, sort_order").eq("book_id", cycle.bookId).order("sort_order"),
-    db.from("attempts").select("position_id").eq("cycle_id", cycle.id).not("finished_at", "is", null),
+    allRows<{ id: string; sort_order: number }>((from, to) =>
+      db
+        .from("positions")
+        .select("id, sort_order")
+        .eq("book_id", cycle.bookId)
+        .order("sort_order")
+        .range(from, to),
+    ),
+    allRows<{ position_id: string }>((from, to) =>
+      db
+        .from("attempts")
+        .select("position_id")
+        .eq("cycle_id", cycle.id)
+        .not("finished_at", "is", null)
+        .order("id")
+        .range(from, to),
+    ),
   ]);
-  if (positions.error) throw positions.error;
-  if (attempts.error) throw attempts.error;
 
-  const solved = new Set(attempts.data.map((a) => a.position_id));
-  return { positions: positions.data, solved };
+  const solved = new Set(attempts.map((a) => a.position_id));
+  return { positions, solved };
 }
 
 // For the line above the board: "Cycle 2 · 12 / 40".
@@ -141,33 +157,54 @@ export async function getCycle(cycleId: string): Promise<Cycle | null> {
   return data ? toCycle(data) : null;
 }
 
+type AttemptRow = {
+  cycle_id: string;
+  position_id: string;
+  started_at: string;
+  finished_at: string;
+  mistakes: number;
+};
+
 // All of a student's cycles with their stats, per book id, oldest cycle first.
 export async function getCycleSummaries(userId: string): Promise<Map<string, CycleSummary[]>> {
   const db = supabaseAdmin();
   const [cycles, attempts] = await Promise.all([
-    db.from("cycles").select(CYCLE_COLUMNS).eq("user_id", userId).order("number"),
-    db
-      .from("attempts")
-      .select("cycle_id, position_id, started_at, finished_at, mistakes")
-      .eq("user_id", userId)
-      .not("cycle_id", "is", null)
-      .not("finished_at", "is", null)
-      .order("finished_at"),
+    allRows<CycleRow>((from, to) =>
+      db.from("cycles").select(CYCLE_COLUMNS).eq("user_id", userId).order("id").range(from, to),
+    ),
+    // Many cycles of a big book add up to well over 1000 attempts.
+    allRows<AttemptRow>((from, to) =>
+      db
+        .from("attempts")
+        .select("cycle_id, position_id, started_at, finished_at, mistakes")
+        .eq("user_id", userId)
+        .not("cycle_id", "is", null)
+        .not("finished_at", "is", null)
+        .order("finished_at")
+        .order("id")
+        .range(from, to),
+    ),
   ]);
-  if (cycles.error) throw cycles.error;
-  if (attempts.error) throw attempts.error;
 
   const summaries = new Map<string, CycleSummary>();
-  for (const row of cycles.data) {
-    summaries.set(row.id, { ...toCycle(row), solved: 0, clean: 0, solvingMs: 0 });
+  for (const row of cycles.sort((a, b) => a.number - b.number)) {
+    summaries.set(row.id, {
+      ...toCycle(row),
+      solved: 0,
+      clean: 0,
+      solvingMs: 0,
+      lastTrained: null,
+    });
   }
 
   // Oldest first, so the first attempt seen for a position is the one that counts.
   const counted = new Set<string>();
-  for (const a of attempts.data) {
+  for (const a of attempts) {
     const key = `${a.cycle_id}:${a.position_id}`;
     const summary = summaries.get(a.cycle_id);
-    if (!summary || counted.has(key)) continue;
+    if (!summary) continue;
+    summary.lastTrained = new Date(a.finished_at); // rows are oldest first
+    if (counted.has(key)) continue;
     counted.add(key);
     summary.solved++;
     if (a.mistakes === 0) summary.clean++;
@@ -181,4 +218,34 @@ export async function getCycleSummaries(userId: string): Promise<Map<string, Cyc
     byBook.set(summary.bookId, list);
   }
   return byBook;
+}
+
+export type TrainingOverview = { lastTrained: Date | null; openCycles: number };
+
+// For the admin Students page: when each user last finished a position in a
+// cycle, and how many cycles they have open. One small query per user.
+export async function getTrainingOverview(userId: string): Promise<TrainingOverview> {
+  const db = supabaseAdmin();
+  const [latest, open] = await Promise.all([
+    db
+      .from("attempts")
+      .select("finished_at")
+      .eq("user_id", userId)
+      .not("cycle_id", "is", null)
+      .not("finished_at", "is", null)
+      .order("finished_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    db
+      .from("cycles")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .is("finished_at", null),
+  ]);
+  if (latest.error) throw latest.error;
+  if (open.error) throw open.error;
+  return {
+    lastTrained: latest.data ? new Date(latest.data.finished_at) : null,
+    openCycles: open.count ?? 0,
+  };
 }
