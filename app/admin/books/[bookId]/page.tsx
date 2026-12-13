@@ -19,7 +19,7 @@ export default function AdminBookPage({
 }: PageProps<"/admin/books/[bookId]">) {
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 p-6">
-      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <AdminBook params={params} />
       </Suspense>
     </main>
@@ -40,7 +40,7 @@ async function AdminBook({
 
   return (
     <>
-      <Link href="/admin" className="text-sm text-zinc-500 hover:underline">
+      <Link href="/admin" className="text-sm text-muted hover:underline">
         ← All books
       </Link>
 
@@ -78,15 +78,15 @@ async function AdminBook({
       </div>
 
       {positions.length === 0 ? (
-        <p className="mt-4 text-zinc-600 dark:text-zinc-400">No positions yet.</p>
+        <p className="mt-4 text-muted">No positions yet.</p>
       ) : (
         <ol className="mt-4 flex flex-col gap-3">
           {positions.map((p, i) => (
             <li
               key={p.id}
-              className="flex items-center gap-4 rounded-lg border border-zinc-200 p-3 dark:border-zinc-800"
+              className="flex items-center gap-4 rounded-xl border border-line bg-card p-3"
             >
-              <span className="w-6 text-right text-sm text-zinc-500">{i + 1}</span>
+              <span className="w-6 text-right text-sm text-muted">{i + 1}</span>
               <MiniBoard id={p.id} fen={p.fen} />
               <p className="flex-1 font-mono text-sm">
                 {solutionToSan(p.fen, p.solution)}
@@ -134,7 +134,7 @@ async function AdminBook({
         </ol>
       )}
 
-      <div className="mt-12 border-t border-zinc-200 pt-6 dark:border-zinc-800">
+      <div className="mt-12 border-t border-line pt-6">
         <form action={deleteBook.bind(null, book.id)}>
           <ConfirmButton
             message={`Delete "${book.title}"? This deletes all its positions and every student's attempts at them. It can't be undone.`}

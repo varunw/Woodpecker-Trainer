@@ -12,7 +12,7 @@ export default function EditPositionPage({
 }: PageProps<"/admin/books/[bookId]/positions/[positionId]">) {
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 p-6">
-      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <EditPosition params={params} />
       </Suspense>
     </main>
@@ -37,7 +37,7 @@ async function EditPosition({
     <>
       <Link
         href={`/admin/books/${book.id}`}
-        className="text-sm text-zinc-500 hover:underline"
+        className="text-sm text-muted hover:underline"
       >
         ← {book.title}
       </Link>

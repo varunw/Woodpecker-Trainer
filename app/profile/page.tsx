@@ -5,18 +5,25 @@ import { firstUnsolved, getCycleSummaries } from "@/lib/cycles";
 import { formatDuration } from "@/lib/format";
 import { getBooks } from "@/lib/positions";
 import CycleTable from "../CycleTable";
+import ProgressBar from "../ProgressBar";
+import { CARD, PAGE, PRIMARY, SUBTITLE, TITLE } from "../ui";
 import { startCycle } from "./actions";
-
-const BUTTON =
-  "shrink-0 rounded-md bg-zinc-900 px-5 py-2 font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300";
 
 export default function ProfilePage() {
   return (
-    <main className="mx-auto w-full max-w-2xl flex-1 p-6">
-      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>
+    <main className={PAGE}>
+      <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <Profile />
       </Suspense>
     </main>
+  );
+}
+
+function Chip({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="rounded-full bg-bg px-2.5 py-0.5 text-xs font-medium text-muted ring-1 ring-line">
+      {children}
+    </span>
   );
 }
 
@@ -35,13 +42,13 @@ async function Profile() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Your books</h1>
-      <p className="mt-1 text-sm text-zinc-500">Signed in as {user.email}</p>
+      <h1 className={TITLE}>Your books</h1>
+      <p className={SUBTITLE}>Work through a book, then do it again, faster.</p>
 
       {books.length === 0 ? (
-        <p className="mt-8 text-zinc-600 dark:text-zinc-400">No books yet.</p>
+        <p className={`${CARD} mt-8 text-muted`}>No books yet. Your coach will add some soon.</p>
       ) : (
-        <ul className="mt-6 flex flex-col gap-4">
+        <ul className="mt-6 flex flex-col gap-5">
           {books.map((book) => {
             const bookCycles = cycles.get(book.id) ?? [];
             const last = bookCycles.at(-1);
@@ -49,25 +56,23 @@ async function Profile() {
             const finished = bookCycles.filter((c) => c.finishedAt);
 
             return (
-              <li
-                key={book.id}
-                className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
-              >
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <h2 className="font-medium">{book.title}</h2>
+              <li key={book.id} className={CARD}>
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
+                    <h2 className="font-serif text-xl font-semibold">{book.title}</h2>
                     {book.description && (
-                      <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-                        {book.description}
-                      </p>
+                      <p className="mt-1 text-sm text-muted">{book.description}</p>
                     )}
-                    <p className="mt-2 text-sm text-zinc-500">
-                      {book.positionCount === 0
-                        ? "No positions yet"
-                        : open
-                          ? `Cycle ${open.number} · ${open.solved} / ${book.positionCount} solved · ${formatDuration(open.solvingMs)} solving`
-                          : `${book.positionCount} position${book.positionCount === 1 ? "" : "s"}`}
-                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Chip>
+                        {book.positionCount} position{book.positionCount === 1 ? "" : "s"}
+                      </Chip>
+                      {finished.length > 0 && (
+                        <Chip>
+                          {finished.length} cycle{finished.length === 1 ? "" : "s"} done
+                        </Chip>
+                      )}
+                    </div>
                   </div>
 
                   {book.positionCount > 0 &&
@@ -75,18 +80,35 @@ async function Profile() {
                       <Link
                         href={`/train/${book.id}/${continueAt.get(book.id) ?? ""}`}
                         prefetch={false}
-                        className={BUTTON}
+                        className={`${PRIMARY} shrink-0`}
                       >
                         Continue
                       </Link>
                     ) : (
-                      <form action={startCycle.bind(null, book.id)}>
-                        <button type="submit" className={BUTTON}>
+                      <form action={startCycle.bind(null, book.id)} className="shrink-0">
+                        <button type="submit" className={PRIMARY}>
                           Start cycle {(last?.number ?? 0) + 1}
                         </button>
                       </form>
                     ))}
                 </div>
+
+                {open && (
+                  <div className="mt-5 rounded-xl bg-bg p-3 ring-1 ring-line">
+                    <div className="mb-2 flex items-baseline justify-between text-sm">
+                      <span className="font-medium">Cycle {open.number}</span>
+                      <span className="text-muted">
+                        {open.solved} / {book.positionCount} solved ·{" "}
+                        {formatDuration(open.solvingMs)}
+                      </span>
+                    </div>
+                    <ProgressBar
+                      value={open.solved}
+                      max={book.positionCount}
+                      label={`Cycle ${open.number} progress`}
+                    />
+                  </div>
+                )}
 
                 {finished.length > 0 && <CycleTable cycles={finished} />}
               </li>

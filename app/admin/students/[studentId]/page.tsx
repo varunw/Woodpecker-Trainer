@@ -14,7 +14,7 @@ export default function StudentProgressPage({
 }: PageProps<"/admin/students/[studentId]">) {
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 p-6">
-      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <Progress params={params} />
       </Suspense>
     </main>
@@ -39,16 +39,16 @@ async function Progress({
 
   return (
     <>
-      <Link href="/admin/students" className="text-sm text-zinc-500 hover:underline">
+      <Link href="/admin/students" className="text-sm text-muted hover:underline">
         ← Students
       </Link>
       <h1 className="mt-2 text-2xl font-semibold">{account.email}</h1>
-      <p className="mt-1 text-sm text-zinc-500">
+      <p className="mt-1 text-sm text-muted">
         {account.role === "admin" ? "Admin · " : ""}Added {DATE.format(new Date(account.createdAt))}
       </p>
 
       {started.length === 0 ? (
-        <p className="mt-8 text-zinc-600 dark:text-zinc-400">Hasn&apos;t started a cycle yet.</p>
+        <p className="mt-8 text-muted">Hasn&apos;t started a cycle yet.</p>
       ) : (
         <ul className="mt-6 flex flex-col gap-4">
           {started.map((book) => {
@@ -59,10 +59,10 @@ async function Progress({
             return (
               <li
                 key={book.id}
-                className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
+                className="rounded-2xl border border-line bg-card p-5"
               >
                 <h2 className="font-medium">{book.title}</h2>
-                <p className="mt-1 text-sm text-zinc-500">
+                <p className="mt-1 text-sm text-muted">
                   {open
                     ? `Cycle ${open.number} · ${open.solved} / ${book.positionCount} solved · ${formatDuration(open.solvingMs)} solving`
                     : `${finished.length} cycle${finished.length === 1 ? "" : "s"} finished, none open`}
@@ -76,7 +76,7 @@ async function Progress({
       )}
 
       {notStarted.length > 0 && (
-        <p className="mt-6 text-sm text-zinc-500">
+        <p className="mt-6 text-sm text-muted">
           Not started: {notStarted.map((b) => b.title).join(", ")}
         </p>
       )}

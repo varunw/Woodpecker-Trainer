@@ -9,7 +9,7 @@ export default function ContinueBookPage({
 }: PageProps<"/train/[bookId]">) {
   return (
     <main className="flex flex-1 flex-col items-center justify-center p-6">
-      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <GoToNextPosition params={params} />
       </Suspense>
     </main>

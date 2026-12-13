@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Chess } from "chess.js";
 import { Chessboard, type PieceDropHandlerArgs } from "react-chessboard";
+import { boardTheme } from "@/lib/board";
+import { PRIMARY } from "../ui";
 import { beginAttempt, checkMove, type CheckMoveResult } from "./actions";
 
 type Status = "starting" | "playing" | "checking" | "wrong" | "error" | "solved";
@@ -25,8 +27,12 @@ function solvedText(mistakes: number): string {
   return `Solved with ${mistakes} mistake${mistakes === 1 ? "" : "s"}.`;
 }
 
-const NEXT_BUTTON =
-  "rounded-md bg-zinc-900 px-5 py-2 font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300";
+// The status pill's colours.
+const PILL: Record<"neutral" | "bad" | "good", string> = {
+  neutral: "bg-card text-ink/80 ring-line",
+  bad: "bg-danger-soft text-danger ring-danger/30",
+  good: "bg-leaf-soft text-leaf ring-leaf/30 font-semibold",
+};
 
 type Props = {
   positionId: string;
@@ -155,10 +161,11 @@ export default function TrainingBoard({ positionId, fen, nextHref, cycleNumber }
   }
 
   return (
-    <div className="w-[min(480px,90vw)]">
+    <div className="w-full">
       <div className="relative">
         <Chessboard
           options={{
+            ...boardTheme,
             position,
             boardOrientation,
             onPieceDrop,
@@ -170,18 +177,21 @@ export default function TrainingBoard({ positionId, fen, nextHref, cycleNumber }
         )}
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-4">
+      <div className="mt-5 flex items-center justify-between gap-4">
         {startFailed ? (
-          <p className="text-red-600">Couldn&apos;t start this position. Reload the page.</p>
+          <p className={`rounded-full px-4 py-1.5 text-sm ring-1 ${PILL.bad}`}>
+            Couldn&apos;t start this position. Reload the page.
+          </p>
         ) : (
           <p
-            className={
+            role="status"
+            className={`rounded-full px-4 py-1.5 text-sm ring-1 ${
               status === "wrong" || status === "error"
-                ? "text-red-600"
+                ? PILL.bad
                 : status === "solved"
-                  ? "font-semibold text-green-600"
-                  : "text-zinc-600 dark:text-zinc-400"
-            }
+                  ? PILL.good
+                  : PILL.neutral
+            }`}
           >
             {status === "solved" ? solvedText(mistakes) : STATUS_TEXT[status]}
             {status === "solved" && cycleDone && ` Cycle ${cycleNumber} complete!`}
@@ -190,7 +200,7 @@ export default function TrainingBoard({ positionId, fen, nextHref, cycleNumber }
         )}
         <Link
           href={nextHref && !cycleDone ? nextHref : "/profile"}
-          className={`${NEXT_BUTTON} shrink-0`}
+          className={`${PRIMARY} shrink-0`}
         >
           {nextHref && !cycleDone ? "Next" : "Back to books"}
         </Link>

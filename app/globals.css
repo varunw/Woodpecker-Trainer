@@ -1,26 +1,58 @@
 @import "tailwindcss";
 
+/* Warm wood & green theme. Colours are CSS variables so dark mode only has to
+   swap the values; Tailwind classes use the names below (bg-card, text-wood...). */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --bg: #f6f0e4; /* cream page */
+  --card: #fffcf6; /* cards and header */
+  --ink: #2b2118; /* main text */
+  --muted: #7a6a58; /* secondary text */
+  --line: #e4d8c4; /* borders */
+  --wood: #7a4b2a; /* walnut: buttons, links, logo */
+  --wood-strong: #5e3a20; /* button hover */
+  --on-wood: #fffaf0; /* text on walnut */
+  --leaf: #4e7d3a; /* green: progress, success */
+  --leaf-soft: #e4eedb;
+  --danger: #b3412e;
+  --danger-soft: #f8e3de;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --bg: #1c1612;
+    --card: #261e18;
+    --ink: #f3eadb;
+    --muted: #b3a38f;
+    --line: #3d3128;
+    --wood: #c8925f;
+    --wood-strong: #dba774;
+    --on-wood: #1c1612;
+    --leaf: #86b86f;
+    --leaf-soft: #2a3a23;
+    --danger: #e58670;
+    --danger-soft: #42231d;
   }
 }
 
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-wood: var(--wood);
+  --color-wood-strong: var(--wood-strong);
+  --color-on-wood: var(--on-wood);
+  --color-leaf: var(--leaf);
+  --color-leaf-soft: var(--leaf-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-fraunces);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
 }

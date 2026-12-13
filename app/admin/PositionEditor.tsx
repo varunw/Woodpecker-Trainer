@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { Chess } from "chess.js";
 import { Chessboard, type PieceDropHandlerArgs } from "react-chessboard";
+import { boardTheme } from "@/lib/board";
 import { checkSolution } from "@/lib/solution";
 import { savePosition } from "./actions";
 import { INPUT, PRIMARY, SECONDARY } from "./styles";
@@ -103,6 +104,7 @@ export default function PositionEditor({
           <div className="w-[min(400px,90vw)] shrink-0">
             <Chessboard
               options={{
+                ...boardTheme,
                 id: "editor",
                 position: boardFen,
                 boardOrientation: orientation,
@@ -113,7 +115,7 @@ export default function PositionEditor({
           </div>
 
           <div className="flex flex-1 flex-col gap-3">
-            <p className="text-sm text-zinc-500">
+            <p className="text-sm text-muted">
               Play the solution for both sides.{" "}
               {moves.length % 2 === 0 ? "Next: the student's move." : "Next: the opponent's reply."}
             </p>
@@ -121,7 +123,7 @@ export default function PositionEditor({
             <ol className="flex flex-col gap-1 font-mono text-sm">
               {sans.map((san, i) => (
                 <li key={i} className="flex gap-3">
-                  <span className="w-20 text-zinc-500">
+                  <span className="w-20 text-muted">
                     {i % 2 === 0 ? "Student" : "Opponent"}
                   </span>
                   {san}

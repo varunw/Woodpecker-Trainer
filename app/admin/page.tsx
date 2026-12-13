@@ -8,7 +8,7 @@ import { INPUT, PRIMARY, SECONDARY } from "./styles";
 export default function AdminPage() {
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 p-6">
-      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <Admin />
       </Suspense>
     </main>
@@ -24,17 +24,17 @@ async function Admin() {
       <h1 className="text-2xl font-semibold">Books</h1>
 
       {books.length === 0 ? (
-        <p className="mt-6 text-zinc-600 dark:text-zinc-400">No books yet.</p>
+        <p className="mt-6 text-muted">No books yet.</p>
       ) : (
         <ul className="mt-6 flex flex-col gap-2">
           {books.map((book) => (
             <li
               key={book.id}
-              className="flex items-center justify-between gap-4 rounded-lg border border-zinc-200 px-4 py-3 dark:border-zinc-800"
+              className="flex items-center justify-between gap-4 rounded-lg border border-line bg-card px-4 py-3"
             >
               <div>
                 <p className="font-medium">{book.title}</p>
-                <p className="text-sm text-zinc-500">
+                <p className="text-sm text-muted">
                   {book.positionCount} position{book.positionCount === 1 ? "" : "s"}
                 </p>
               </div>

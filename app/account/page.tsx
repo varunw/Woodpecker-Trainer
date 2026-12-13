@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
+import { CARD, PAGE, SUBTITLE, TITLE } from "../ui";
 import ChangePasswordForm from "./ChangePasswordForm";
 
 export default function AccountPage() {
   return (
-    <main className="mx-auto w-full max-w-2xl flex-1 p-6">
-      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>
+    <main className={PAGE}>
+      <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <Account />
       </Suspense>
     </main>
@@ -17,11 +18,13 @@ async function Account() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Your account</h1>
-      <p className="mt-1 text-sm text-zinc-500">Signed in as {user.email}</p>
+      <h1 className={TITLE}>Your account</h1>
+      <p className={SUBTITLE}>Signed in as {user.email}</p>
 
-      <h2 className="mt-8 text-lg font-semibold">Change password</h2>
-      <ChangePasswordForm email={user.email} />
+      <section className={`${CARD} mt-6`}>
+        <h2 className="font-serif text-xl font-semibold">Change password</h2>
+        <ChangePasswordForm email={user.email} />
+      </section>
     </>
   );
 }

@@ -12,7 +12,7 @@ import { AddStudentForm, SetPasswordForm } from "./StudentForms";
 export default function StudentsPage() {
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 p-6">
-      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <Students />
       </Suspense>
     </main>
@@ -34,7 +34,7 @@ async function Students() {
         {accounts.map((a, i) => (
           <li
             key={a.id}
-            className="flex flex-col gap-3 rounded-lg border border-zinc-200 px-4 py-3 dark:border-zinc-800"
+            className="flex flex-col gap-3 rounded-lg border border-line bg-card px-4 py-3"
           >
             <div className="flex items-center justify-between gap-4">
               <div>
@@ -45,7 +45,7 @@ async function Students() {
                 >
                   {a.email}
                 </Link>
-                <p className="text-sm text-zinc-500">
+                <p className="text-sm text-muted">
                   {a.role === "admin" ? "Admin · " : ""}Added {DATE.format(new Date(a.createdAt))}
                 </p>
                 <TrainingLine overview={overviews[i]} />
@@ -80,11 +80,11 @@ function TrainingLine({ overview }: { overview: TrainingOverview }) {
   const open =
     openCycles > 0 ? ` · ${openCycles} cycle${openCycles === 1 ? "" : "s"} open` : "";
   if (!lastTrained) {
-    return <p className="text-sm text-zinc-500">Not trained yet{open}</p>;
+    return <p className="text-sm text-muted">Not trained yet{open}</p>;
   }
   const stale = daysSince(lastTrained) >= STALE_DAYS;
   return (
-    <p className={`text-sm ${stale ? "text-amber-600 dark:text-amber-400" : "text-zinc-500"}`}>
+    <p className={`text-sm ${stale ? "text-amber-600 dark:text-amber-400" : "text-muted"}`}>
       Last trained {timeAgo(lastTrained)}
       {open}
     </p>
