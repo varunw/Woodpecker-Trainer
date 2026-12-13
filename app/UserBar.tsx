@@ -22,7 +22,9 @@ export default async function UserBar() {
           </Link>
         </>
       )}
-      <span className="text-zinc-500">{user.email}</span>
+      <Link href="/account" className="text-zinc-500 hover:underline" title="Your account">
+        {user.email}
+      </Link>
       <form action={signOut}>
         <button
           type="submit"

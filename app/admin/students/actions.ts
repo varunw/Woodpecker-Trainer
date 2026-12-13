@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { assertAdmin } from "@/lib/auth";
+import { passwordProblem } from "@/lib/password";
 import * as students from "@/lib/students";
 
 // Every action checks the admin role first: server actions are public
@@ -15,13 +16,6 @@ export type FormState = {
 };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MIN_PASSWORD = 8;
-
-function passwordProblem(password: string): string | null {
-  return password.length < MIN_PASSWORD
-    ? `Password must be at least ${MIN_PASSWORD} characters.`
-    : null;
-}
 
 // `n` changes on success so the form remounts empty; on error the email
 // typed is sent back so the form can show it again.
