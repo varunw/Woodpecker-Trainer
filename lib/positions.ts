@@ -53,16 +53,16 @@ export async function getPositionForStudent(
 // For server-side move checking only.
 export async function getSolution(
   positionId: string,
-): Promise<{ fen: string; solution: string[] } | null> {
+): Promise<{ fen: string; solution: string[]; bookId: string } | null> {
   if (!isUuid(positionId)) return null;
 
   const { data, error } = await supabaseAdmin()
     .from("positions")
-    .select("fen, solution")
+    .select("fen, solution, book_id")
     .eq("id", positionId)
     .maybeSingle();
   if (error) throw error;
-  return data;
+  return data && { fen: data.fen, solution: data.solution, bookId: data.book_id };
 }
 
 export type BookSummary = {

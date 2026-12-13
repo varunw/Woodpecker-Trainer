@@ -4,14 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Chess } from "chess.js";
 import { Chessboard, type PieceDropHandlerArgs } from "react-chessboard";
-import { checkMove, type CheckMoveResult } from "./actions";
+import { beginAttempt, checkMove, type CheckMoveResult } from "./actions";
 
-type Status = "playing" | "checking" | "wrong" | "error" | "solved";
+type Status = "starting" | "playing" | "checking" | "wrong" | "error" | "solved";
 
 const WRONG_FLASH_MS = 700;
 const REPLY_DELAY_MS = 400;
 
 const STATUS_TEXT: Record<Status, string> = {
+  starting: "Loading…",
   playing: "Your move",
   checking: "Checking…",
   wrong: "Not the move. Try again.",
@@ -27,18 +28,26 @@ function solvedText(mistakes: number): string {
 const NEXT_BUTTON =
   "rounded-md bg-zinc-900 px-5 py-2 font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300";
 
-type Props = { positionId: string; fen: string; nextHref: string | null };
+type Props = {
+  positionId: string;
+  fen: string;
+  nextHref: string | null;
+  cycleNumber: number;
+};
 
-export default function TrainingBoard({ positionId, fen, nextHref }: Props) {
+export default function TrainingBoard({ positionId, fen, nextHref, cycleNumber }: Props) {
   const gameRef = useRef(new Chess(fen));
   const movesRef = useRef<string[]>([]);
-  const attemptIdRef = useRef<string | null>(null); // set by the server on the first move
+  const attemptIdRef = useRef<string | null>(null); // from beginAttempt
+  const begunRef = useRef(false); // begin only once, even when React runs effects twice
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   const [position, setPosition] = useState(fen);
-  const [status, setStatus] = useState<Status>("playing");
+  const [status, setStatus] = useState<Status>("starting");
+  const [startFailed, setStartFailed] = useState(false);
   const [wrongSquare, setWrongSquare] = useState<string | null>(null);
   const [mistakes, setMistakes] = useState(0);
+  const [cycleDone, setCycleDone] = useState(false);
 
   // Face the board toward the side to move at the start.
   const boardOrientation = fen.split(" ")[1] === "b" ? "black" : "white";
@@ -47,6 +56,22 @@ export default function TrainingBoard({ positionId, fen, nextHref }: Props) {
     const timers = timersRef.current;
     return () => timers.forEach(clearTimeout);
   }, []);
+
+  // Start the clock as soon as the position is on screen.
+  useEffect(() => {
+    if (begunRef.current) return;
+    begunRef.current = true;
+    beginAttempt(positionId)
+      .catch(() => ({ error: true }) as const)
+      .then((result) => {
+        if ("attemptId" in result) {
+          attemptIdRef.current = result.attemptId;
+          setStatus("playing");
+        } else {
+          setStartFailed(true);
+        }
+      });
+  }, [positionId]);
 
   function later(fn: () => void, ms: number) {
     timersRef.current.push(setTimeout(fn, ms));
@@ -66,19 +91,12 @@ export default function TrainingBoard({ positionId, fen, nextHref }: Props) {
     setStatus("checking");
     let result: CheckMoveResult;
     try {
-      result = await checkMove(
-        positionId,
-        movesRef.current,
-        attemptIdRef.current,
-      );
+      result = await checkMove(positionId, movesRef.current, attemptIdRef.current ?? "");
     } catch {
       result = { result: "error" };
     }
 
-    if (result.result !== "error") {
-      attemptIdRef.current = result.attemptId;
-      setMistakes(result.mistakes);
-    }
+    if (result.result !== "error") setMistakes(result.mistakes);
 
     if (result.result !== "correct") {
       // Wrong move: red cross, then take it back. Error: just take it back.
@@ -95,6 +113,7 @@ export default function TrainingBoard({ positionId, fen, nextHref }: Props) {
     }
 
     const { reply, done } = result;
+    if (result.cycleDone) setCycleDone(true);
     if (reply) {
       later(() => {
         playUci(reply);
@@ -151,21 +170,29 @@ export default function TrainingBoard({ positionId, fen, nextHref }: Props) {
         )}
       </div>
 
-      <div className="mt-4 flex items-center justify-between">
-        <p
-          className={
-            status === "wrong" || status === "error"
-              ? "text-red-600"
-              : status === "solved"
-                ? "font-semibold text-green-600"
-                : "text-zinc-600 dark:text-zinc-400"
-          }
+      <div className="mt-4 flex items-center justify-between gap-4">
+        {startFailed ? (
+          <p className="text-red-600">Couldn&apos;t start this position. Reload the page.</p>
+        ) : (
+          <p
+            className={
+              status === "wrong" || status === "error"
+                ? "text-red-600"
+                : status === "solved"
+                  ? "font-semibold text-green-600"
+                  : "text-zinc-600 dark:text-zinc-400"
+            }
+          >
+            {status === "solved" ? solvedText(mistakes) : STATUS_TEXT[status]}
+            {status === "solved" && cycleDone && ` Cycle ${cycleNumber} complete!`}
+            {status === "solved" && !cycleDone && !nextHref && " Last position in this book."}
+          </p>
+        )}
+        <Link
+          href={nextHref && !cycleDone ? nextHref : "/profile"}
+          className={`${NEXT_BUTTON} shrink-0`}
         >
-          {status === "solved" ? solvedText(mistakes) : STATUS_TEXT[status]}
-          {status === "solved" && !nextHref && " Last position in this book."}
-        </p>
-        <Link href={nextHref ?? "/profile"} className={NEXT_BUTTON}>
-          {nextHref ? "Next" : "Back to books"}
+          {nextHref && !cycleDone ? "Next" : "Back to books"}
         </Link>
       </div>
     </div>

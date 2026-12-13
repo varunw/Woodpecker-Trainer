@@ -9,18 +9,36 @@ import {
   recordMistake,
   startAttempt,
 } from "@/lib/attempts";
+import { finishCycleIfComplete, getCycle, getOpenCycle } from "@/lib/cycles";
+
+export type BeginAttemptResult = { attemptId: string } | { error: true };
+
+// Called once when a position appears on the board: starts the clock.
+// Needs an open cycle for the position's book.
+export async function beginAttempt(positionId: string): Promise<BeginAttemptResult> {
+  if (typeof positionId !== "string") return { error: true };
+  const user = await getCurrentUser();
+  if (!user) return { error: true };
+
+  const position = await getSolution(positionId);
+  if (!position) return { error: true };
+  const cycle = await getOpenCycle(user.id, position.bookId);
+  if (!cycle) return { error: true };
+
+  return { attemptId: await startAttempt(user.id, positionId, cycle.id) };
+}
 
 export type CheckMoveResult =
-  // The move follows the solution.
+  // The move follows the solution. cycleDone: this solved the cycle's last position.
   | {
       result: "correct";
-      attemptId: string;
       reply: string | null;
       done: boolean;
       mistakes: number;
+      cycleDone: boolean;
     }
   // A legal move that isn't the solution: counted as a mistake.
-  | { result: "wrong"; attemptId: string; mistakes: number }
+  | { result: "wrong"; mistakes: number }
   // Not logged in, unknown position or attempt, or moves that don't fit.
   | { result: "error" };
 
@@ -28,15 +46,14 @@ const ERROR = { result: "error" } as const;
 const UCI = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
 
 // `moves` = every move played so far in this attempt (including opponent
-// replies), with the newest move last. `attemptId` is null for the first
-// move of an attempt; the server then creates the attempt and returns its id.
+// replies), with the newest move last. `attemptId` comes from beginAttempt.
 export async function checkMove(
   positionId: string,
   moves: string[],
-  attemptId: string | null,
+  attemptId: string,
 ): Promise<CheckMoveResult> {
-  if (typeof positionId !== "string" || !Array.isArray(moves)) return ERROR;
-  if (moves.length === 0) return ERROR;
+  if (typeof positionId !== "string" || typeof attemptId !== "string") return ERROR;
+  if (!Array.isArray(moves) || moves.length === 0) return ERROR;
 
   // Server actions are public endpoints: check the login here too.
   const user = await getCurrentUser();
@@ -66,31 +83,23 @@ export async function checkMove(
     }
   }
 
-  // The first move starts a new attempt; later moves continue the open one.
-  let attempt;
-  if (attemptId === null) {
-    if (index !== 0) return ERROR;
-    attempt = await startAttempt(user.id, positionId);
-  } else {
-    if (typeof attemptId !== "string") return ERROR;
-    attempt = await getOpenAttempt(attemptId, user.id, positionId);
-    if (!attempt) return ERROR;
-  }
+  const attempt = await getOpenAttempt(attemptId, user.id, positionId);
+  if (!attempt) return ERROR;
 
   if (moves[index] !== solution[index]) {
     const mistakes = await recordMistake(attempt);
-    return { result: "wrong", attemptId: attempt.id, mistakes };
+    return { result: "wrong", mistakes };
   }
 
   const reply = solution[index + 1] ?? null;
   const done = index + (reply ? 2 : 1) >= solution.length;
-  if (done) await finishAttempt(attempt.id);
+  let cycleDone = false;
+  if (done) {
+    await finishAttempt(attempt.id);
+    const cycle = await getCycle(attempt.cycleId);
+    // Only report the cycle finishing if it was still open before this move.
+    if (cycle && !cycle.finishedAt) cycleDone = await finishCycleIfComplete(cycle);
+  }
 
-  return {
-    result: "correct",
-    attemptId: attempt.id,
-    reply,
-    done,
-    mistakes: attempt.mistakes,
-  };
+  return { result: "correct", reply, done, mistakes: attempt.mistakes, cycleDone };
 }

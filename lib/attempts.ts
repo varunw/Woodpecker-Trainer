@@ -5,12 +5,14 @@ import { isUuid } from "./positions";
 // Attempts are written only here, on the server, for a user id that came
 // from getCurrentUser() - never from the browser.
 
-export type OpenAttempt = { id: string; mistakes: number };
+export type OpenAttempt = { id: string; mistakes: number; cycleId: string };
 
+// Called when a position appears, so thinking time before the first move counts.
 export async function startAttempt(
   userId: string,
   positionId: string,
-): Promise<OpenAttempt> {
+  cycleId: string,
+): Promise<string> {
   const { data, error } = await supabaseAdmin()
     .from("attempts")
     // Stamp the start with the same clock as finishAttempt, so durations
@@ -18,12 +20,13 @@ export async function startAttempt(
     .insert({
       user_id: userId,
       position_id: positionId,
+      cycle_id: cycleId,
       started_at: new Date().toISOString(),
     })
-    .select("id, mistakes")
+    .select("id")
     .single();
   if (error) throw error;
-  return data;
+  return data.id;
 }
 
 // The attempt, if it belongs to this user and position and isn't finished.
@@ -36,14 +39,15 @@ export async function getOpenAttempt(
 
   const { data, error } = await supabaseAdmin()
     .from("attempts")
-    .select("id, mistakes")
+    .select("id, mistakes, cycle_id")
     .eq("id", attemptId)
     .eq("user_id", userId)
     .eq("position_id", positionId)
     .is("finished_at", null)
+    .not("cycle_id", "is", null)
     .maybeSingle();
   if (error) throw error;
-  return data;
+  return data && { id: data.id, mistakes: data.mistakes, cycleId: data.cycle_id };
 }
 
 // Returns the new mistake count. A plain read-then-write is fine here:
@@ -66,43 +70,4 @@ export async function finishAttempt(attemptId: string): Promise<void> {
     .eq("id", attemptId)
     .is("finished_at", null);
   if (error) throw error;
-}
-
-export type BookProgress = {
-  clean: number; // latest finished attempt had 0 mistakes
-  withMistakes: number; // latest finished attempt had 1+ mistakes
-  lastTrained: Date;
-};
-
-// Progress per book, keyed by book id. For each position only the user's
-// latest finished attempt counts. Books with no finished attempts are absent.
-export async function getBookProgress(
-  userId: string,
-): Promise<Map<string, BookProgress>> {
-  const { data, error } = await supabaseAdmin()
-    .from("attempts")
-    .select("position_id, finished_at, mistakes, positions(book_id)")
-    .eq("user_id", userId)
-    .not("finished_at", "is", null)
-    .order("finished_at", { ascending: false });
-  if (error) throw error;
-
-  const progress = new Map<string, BookProgress>();
-  const counted = new Set<string>();
-
-  for (const attempt of data) {
-    if (counted.has(attempt.position_id)) continue; // an older attempt
-    counted.add(attempt.position_id);
-
-    const position = attempt.positions as unknown as { book_id: string };
-    let book = progress.get(position.book_id);
-    if (!book) {
-      // Rows are newest first, so the first one seen is the latest.
-      book = { clean: 0, withMistakes: 0, lastTrained: new Date(attempt.finished_at) };
-      progress.set(position.book_id, book);
-    }
-    if (attempt.mistakes === 0) book.clean++;
-    else book.withMistakes++;
-  }
-  return progress;
 }

@@ -15,6 +15,10 @@ Supabase (Postgres + auth), deploy on Vercel.
   Full solution complete -> celebration effect (confetti).
   Wrong move -> red cross effect, move is taken back.
   "Next" button below the board on the right goes to the next position.
+- Cycles (Woodpecker): a student works through a whole book once per cycle, one
+  open cycle per book at a time, started from the profile page. A position's clock
+  starts when it appears; only the first finished attempt per position in a cycle
+  counts. The profile shows each finished cycle's clean count and solving time.
 
 ## Admin flow
 
@@ -24,7 +28,8 @@ Solutions are entered by playing the moves on a board. Students never see them.
 ## Data model
 
 books(id, title, description), positions(id, book_id, sort_order, fen, solution: UCI moves text[]),
-profiles(id, email, role: admin | student), attempts(id, user_id, position_id, started_at, finished_at, solved, mistakes)
+profiles(id, email, role: admin | student), cycles(id, user_id, book_id, number, started_at, finished_at),
+attempts(id, user_id, position_id, cycle_id, started_at, finished_at, solved, mistakes)
 
 SQL lives in supabase/migrations (run in order in the Supabase SQL editor) and supabase/seed.sql.
 
